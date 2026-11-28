@@ -300,7 +300,7 @@ function carScene(): SceneInstance {
   }
   return {
     world: w,
-    camera: { target: chassis.position.clone(), distance: 12, yaw: 1.2, pitch: 0.35 },
+    camera: { target: chassis.position.clone(), distance: 12, yaw: -1.2, pitch: 0.35 },
     follow: chassis,
     update(_dt: number, input: SceneInput): void {
       const speed = -input.throttle * 18;

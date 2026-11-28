@@ -204,7 +204,7 @@ export class Renderer {
   private readonly lineBuffer: WebGLBuffer;
   private lineData = new Float32Array(6 * 2048);
   private lineCount = 0;
-  readonly lightDir = new Vec3(-0.45, -1, -0.3).normalize();
+  readonly lightDir = new Vec3(0.55, -1, -0.15).normalize();
   shadows = true;
   private readonly lightViewProj = new Mat4();
   private readonly uniforms: Record<string, WebGLUniformLocation | null> = {};
@@ -234,6 +234,11 @@ export class Renderer {
     this.shadowFbo = gl.createFramebuffer()!;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, this.shadowTex, 0);
+    // Depth only: no color output.
+    gl.drawBuffers([gl.NONE]);
+    gl.readBuffer(gl.NONE);
+    const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+    if (status !== gl.FRAMEBUFFER_COMPLETE) console.warn('shadow framebuffer incomplete: 0x' + status.toString(16));
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
     this.lineVao = gl.createVertexArray()!;
@@ -301,6 +306,9 @@ export class Renderer {
     gl.enable(gl.DEPTH_TEST);
     gl.disable(gl.CULL_FACE);
     if (this.shadows) {
+      // The shadow texture must not stay bound for sampling while we render into it.
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, null);
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFbo);
       gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
       gl.clear(gl.DEPTH_BUFFER_BIT);

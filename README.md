@@ -178,8 +178,9 @@ There are 95 tests. They check:
   JSON) continues bit-identically;
 - every demo scene runs headless for 300 steps and stays finite and bounded.
 
-The WebGL rendering code is not covered by automated tests; the demo bundle is
-built in CI.
+The WebGL rendering code is not covered by automated tests. The demo bundle
+is built in CI, and the scenes were checked by hand with screenshots from
+headless Chrome.
 
 ## Performance
 
