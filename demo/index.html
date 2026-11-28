@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gimbal demo</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #9eadbc; font: 13px/1.4 system-ui, sans-serif; color: #1d232a; }
+  #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+  #panel { position: absolute; top: 10px; left: 10px; width: 290px; padding: 10px 12px; background: rgba(245, 247, 250, 0.88); border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,0.2); }
+  #panel h1 { font-size: 15px; margin: 0 0 6px; }
+  #panel select, #panel button { font: inherit; margin: 2px 2px 2px 0; }
+  #panel label { display: inline-block; margin-right: 8px; white-space: nowrap; }
+  #description, #info { margin: 6px 0; }
+  #stats { font-family: ui-monospace, monospace; font-size: 11px; margin-top: 6px; }
+  #help { margin-top: 8px; font-size: 11px; color: #45505c; }
+  #error { display: none; position: absolute; top: 40%; left: 0; right: 0; text-align: center; font-size: 16px; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="panel">
+  <h1>gimbal</h1>
+  <div>
+    <select id="scene"></select>
+    <button id="reset" title="R">Reset</button>
+    <button id="pause" title="P">Pause</button>
+    <button id="step" title="N">Step</button>
+  </div>
+  <div id="description"></div>
+  <div>
+    <label><input type="checkbox" id="dbg-contacts"> contacts</label>
+    <label><input type="checkbox" id="dbg-aabbs"> AABBs</label>
+    <label><input type="checkbox" id="dbg-joints"> joints</label>
+    <label><input type="checkbox" id="dbg-sleep" checked> show sleep</label>
+    <label><input type="checkbox" id="shadows" checked> shadows</label>
+  </div>
+  <div id="info"></div>
+  <div id="stats"></div>
+  <div id="help">Left drag on a body: pull it. Left drag elsewhere: orbit. Right or shift drag: pan. Wheel: zoom. Space: throw a ball. Car: W A S D.</div>
+</div>
+<div id="error"></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
