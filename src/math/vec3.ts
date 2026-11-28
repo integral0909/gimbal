@@ -298,10 +298,12 @@ export class Vec3 {
     t2.set(b, sign + n.y * n.y * a, -n.y);
   }
 
-  static readonly ZERO: Readonly<Vec3> = Object.freeze(new Vec3(0, 0, 0));
-  static readonly UNIT_X: Readonly<Vec3> = Object.freeze(new Vec3(1, 0, 0));
-  static readonly UNIT_Y: Readonly<Vec3> = Object.freeze(new Vec3(0, 1, 0));
-  static readonly UNIT_Z: Readonly<Vec3> = Object.freeze(new Vec3(0, 0, 1));
+  // Shared constants. They are not frozen (frozen objects get a different
+  // hidden class and slow down every Vec3 call site); do not modify them.
+  static readonly ZERO: Readonly<Vec3> = new Vec3(0, 0, 0);
+  static readonly UNIT_X: Readonly<Vec3> = new Vec3(1, 0, 0);
+  static readonly UNIT_Y: Readonly<Vec3> = new Vec3(0, 1, 0);
+  static readonly UNIT_Z: Readonly<Vec3> = new Vec3(0, 0, 1);
 }
 
 /** Shorthand constructor. */

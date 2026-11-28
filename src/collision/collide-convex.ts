@@ -231,6 +231,11 @@ const _d = new Vec3();
 const _axis = new Vec3();
 const _bestAxis = new Vec3();
 
+/** Projected half size of a box (axes, half extents) onto unit axis ax. */
+function project(axes: Vec3[], h: Vec3, ax: Vec3): number {
+  return h.x * Math.abs(axes[0].dot(ax)) + h.y * Math.abs(axes[1].dot(ax)) + h.z * Math.abs(axes[2].dot(ax));
+}
+
 function boxBox(A: BoxShape, tA: Transform, B: BoxShape, tB: Transform, margin: number, out: ManifoldCollector, subKey: number): void {
   _rA.fromQuat(tA.rotation);
   _rB.fromQuat(tB.rotation);
@@ -240,17 +245,13 @@ function boxBox(A: BoxShape, tA: Transform, B: BoxShape, tB: Transform, margin: 
   }
   const hA = A.halfExtents, hB = B.halfExtents;
   const d = _d.subVectors(tB.position, tA.position);
-  const projA = (ax: Vec3): number =>
-    hA.x * Math.abs(_axesA[0].dot(ax)) + hA.y * Math.abs(_axesA[1].dot(ax)) + hA.z * Math.abs(_axesA[2].dot(ax));
-  const projB = (ax: Vec3): number =>
-    hB.x * Math.abs(_axesB[0].dot(ax)) + hB.y * Math.abs(_axesB[1].dot(ax)) + hB.z * Math.abs(_axesB[2].dot(ax));
 
   // Face axes of A and B.
   let faceSep = -Infinity;
   let faceIdx = -1;
   for (let i = 0; i < 6; i++) {
     const ax = i < 3 ? _axesA[i] : _axesB[i - 3];
-    const s = Math.abs(d.dot(ax)) - projA(ax) - projB(ax);
+    const s = Math.abs(d.dot(ax)) - project(_axesA, hA, ax) - project(_axesB, hB, ax);
     if (s > margin) return;
     // Small bias toward A's faces keeps the reference face stable.
     if (s > faceSep + (i >= 3 ? 1e-4 : 0)) {
@@ -267,7 +268,7 @@ function boxBox(A: BoxShape, tA: Transform, B: BoxShape, tB: Transform, margin: 
       const len = _axis.length();
       if (len < 1e-6) continue;
       _axis.scale(1 / len);
-      const s = Math.abs(d.dot(_axis)) - projA(_axis) - projB(_axis);
+      const s = Math.abs(d.dot(_axis)) - project(_axesA, hA, _axis) - project(_axesB, hB, _axis);
       if (s > margin) return;
       if (s > edgeSep) {
         edgeSep = s;

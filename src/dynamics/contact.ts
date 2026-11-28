@@ -18,6 +18,8 @@ export class ContactPoint {
   tangentMass1 = 0;
   tangentMass2 = 0;
   // Solver scratch.
+  /** Per row (normal, tangent 1, tangent 2): rA x d, rB x d, IA^-1 (rA x d), IB^-1 (rB x d). */
+  readonly jac = new Float64Array(36);
   readonly rA = new Vec3();
   readonly rB = new Vec3();
   normalMass = 0;
