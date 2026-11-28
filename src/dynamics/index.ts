@@ -7,3 +7,5 @@ export { ContactSolver } from './contact-solver.js';
 export { UnionFind, Island } from './island.js';
 export { defaultSettings } from './settings.js';
 export type { SolverSettings } from './settings.js';
+export { saveSnapshot, restoreSnapshot, stateHash } from './snapshot.js';
+export type { WorldSnapshot, BodySnapshot, PairSnapshot, ManifoldSnapshot, PointSnapshot } from './snapshot.js';

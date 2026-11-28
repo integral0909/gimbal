@@ -16,6 +16,8 @@ import {
   raycastClosest, raycastAll, overlapAABB, overlapShape, shapeCast,
 } from '../query/queries.js';
 import type { QueryFilter, RaycastHit, ShapeCastHit } from '../query/queries.js';
+import { saveSnapshot, restoreSnapshot, stateHash } from './snapshot.js';
+import type { WorldSnapshot } from './snapshot.js';
 
 export interface WorldOptions {
   gravity?: Vec3;
@@ -505,6 +507,32 @@ export class World {
   /** Bodies that intersect the shape at the given transform. */
   overlap(shape: Shape, transform: Transform, filter?: QueryFilter): Body[] {
     return overlapShape(this, shape, transform, filter);
+  }
+
+  // ------------------------------------------------------------------
+  // Determinism
+
+  /** Captures the dynamic state (see WorldSnapshot). */
+  saveSnapshot(): WorldSnapshot {
+    return saveSnapshot(this);
+  }
+
+  /** Restores a snapshot taken from a world built the same way. */
+  restoreSnapshot(snap: WorldSnapshot): void {
+    restoreSnapshot(this, snap);
+  }
+
+  /** Hash of all body states; equal hashes mean bit-identical states. */
+  stateHash(): string {
+    return stateHash(this);
+  }
+
+  /** Replaces the contact pairs (used by snapshot restore). */
+  replacePairs(pairs: ContactPair[]): void {
+    this.pairMap.clear();
+    for (const p of pairs) this.pairMap.set(p.key, p);
+    this.pairs = [...pairs].sort((a, b) => a.key - b.key);
+    this.movedStatic.clear();
   }
 
   // ------------------------------------------------------------------

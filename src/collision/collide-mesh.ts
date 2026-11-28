@@ -27,6 +27,9 @@ const _face = new Vec3();
 const _tmp = new Vec3();
 const _center = new Vec3();
 const candidates: number[] = [];
+const pushCandidate = (i: number): void => {
+  candidates.push(i);
+};
 
 /** Cosine above which a contact normal already counts as the face normal. */
 const FACE_COS = 1 - 1e-9;
@@ -50,9 +53,7 @@ export function collideConvexTriangles(
   A.computeBounds(relT, localBounds);
   localBounds.expandByScalar(margin);
   candidates.length = 0;
-  mesh.queryTriangles(localBounds, (i) => {
-    candidates.push(i);
-  });
+  mesh.queryTriangles(localBounds, pushCandidate);
   if (candidates.length === 0) return;
   candidates.sort((a, b) => a - b);
   proxyA.set(A, tA, true);
@@ -120,43 +121,50 @@ function collideTriangle(A: ConvexShape, tA: Transform, rA: number, margin: numb
  * decides whether the face normal should replace the computed one.
  */
 function shouldUseFaceNormal(p: Vec3, front: boolean): boolean {
-  const [u, v, w] = barycentricOf(p);
+  barycentricOf(p, _bc);
+  const u = _bc[0], v = _bc[1], w = _bc[2];
   const eps = 1e-4;
   // Edge k runs from vertex k to k+1: edge 0 = ab (w ~ 0), 1 = bc (u ~ 0), 2 = ca (v ~ 0).
   const onAB = w < eps, onBC = u < eps, onCA = v < eps;
-  const type = (k: number): EdgeType => {
-    const t = tri.edgeTypes[k];
-    // Seen from the back, convex edges are concave.
-    if (!front && t === EdgeType.Convex) return EdgeType.Internal;
-    return t;
-  };
   const count = (onAB ? 1 : 0) + (onBC ? 1 : 0) + (onCA ? 1 : 0);
   if (count === 0) return true; // interior
-  if (count === 1) {
-    const k = onAB ? 0 : onBC ? 1 : 2;
-    return type(k) === EdgeType.Internal;
-  }
+  if (count === 1) return edgeType(onAB ? 0 : onBC ? 1 : 2, front) === EdgeType.Internal;
   // Vertex: use the face normal only if both adjacent edges are internal.
-  let edges: [number, number];
-  if (onAB && onCA) edges = [0, 2]; // vertex a
-  else if (onAB && onBC) edges = [0, 1]; // vertex b
-  else edges = [1, 2]; // vertex c
-  return type(edges[0]) === EdgeType.Internal && type(edges[1]) === EdgeType.Internal;
+  let e0: number, e1: number;
+  if (onAB && onCA) { e0 = 0; e1 = 2; } // vertex a
+  else if (onAB && onBC) { e0 = 0; e1 = 1; } // vertex b
+  else { e0 = 1; e1 = 2; } // vertex c
+  return edgeType(e0, front) === EdgeType.Internal && edgeType(e1, front) === EdgeType.Internal;
 }
 
+/** Edge type as seen from the side the convex shape is on: from the back, convex edges are concave. */
+function edgeType(k: number, front: boolean): EdgeType {
+  const t = tri.edgeTypes[k];
+  if (!front && t === EdgeType.Convex) return EdgeType.Internal;
+  return t;
+}
+
+const _bc = [0, 0, 0];
 const _v0 = new Vec3();
 const _v1 = new Vec3();
 const _v2 = new Vec3();
 
-function barycentricOf(p: Vec3): [number, number, number] {
+function barycentricOf(p: Vec3, out: number[]): void {
   _v0.subVectors(tri.b, tri.a);
   _v1.subVectors(tri.c, tri.a);
   _v2.subVectors(p, tri.a);
   const d00 = _v0.dot(_v0), d01 = _v0.dot(_v1), d11 = _v1.dot(_v1);
   const d20 = _v2.dot(_v0), d21 = _v2.dot(_v1);
   const denom = d00 * d11 - d01 * d01;
-  if (Math.abs(denom) < 1e-300) return [1, 0, 0];
+  if (Math.abs(denom) < 1e-300) {
+    out[0] = 1;
+    out[1] = 0;
+    out[2] = 0;
+    return;
+  }
   const v = (d11 * d20 - d01 * d21) / denom;
   const w = (d00 * d21 - d01 * d20) / denom;
-  return [1 - v - w, v, w];
+  out[0] = 1 - v - w;
+  out[1] = v;
+  out[2] = w;
 }

@@ -92,27 +92,26 @@ export class HeightfieldShape extends Shape implements TriangleSource {
     this.cornerOf(i, j, k, 2, out.c);
     computeTriangleNormal(out.a, out.b, out.c, out.normal);
     // Opposite vertices of the neighbors across each edge (see class docs for layout).
-    const nx = this.numX, nz = this.numZ;
-    const w = _w;
-    const classify = (slot: number, wi: number, wj: number): void => {
-      if (wi < 0 || wj < 0 || wi >= nx || wj >= nz) {
-        out.edgeTypes[slot] = EdgeType.Boundary;
-        return;
-      }
-      this.sample(wi, wj, w);
-      const p = out.vertex(slot);
-      const q = out.vertex((slot + 1) % 3);
-      out.edgeTypes[slot] = classifyEdge(out.normal, p, w, p.distanceTo(q));
-    };
     if (k === 0) {
-      classify(0, i - 1, j + 1); // edge 00-01, neighbor tri 1 of cell (i-1, j)
-      classify(1, i + 1, j + 1); // diagonal, neighbor tri 1 of the same cell
-      classify(2, i + 1, j - 1); // edge 10-00, neighbor tri 1 of cell (i, j-1)
+      this.classify(out, 0, i - 1, j + 1); // edge 00-01, neighbor tri 1 of cell (i-1, j)
+      this.classify(out, 1, i + 1, j + 1); // diagonal, neighbor tri 1 of the same cell
+      this.classify(out, 2, i + 1, j - 1); // edge 10-00, neighbor tri 1 of cell (i, j-1)
     } else {
-      classify(0, i, j); // diagonal, neighbor tri 0 of the same cell
-      classify(1, i, j + 2); // edge 01-11, neighbor tri 0 of cell (i, j+1)
-      classify(2, i + 2, j); // edge 11-10, neighbor tri 0 of cell (i+1, j)
+      this.classify(out, 0, i, j); // diagonal, neighbor tri 0 of the same cell
+      this.classify(out, 1, i, j + 2); // edge 01-11, neighbor tri 0 of cell (i, j+1)
+      this.classify(out, 2, i + 2, j); // edge 11-10, neighbor tri 0 of cell (i+1, j)
     }
+  }
+
+  private classify(out: TriangleShape, slot: number, wi: number, wj: number): void {
+    if (wi < 0 || wj < 0 || wi >= this.numX || wj >= this.numZ) {
+      out.edgeTypes[slot] = EdgeType.Boundary;
+      return;
+    }
+    this.sample(wi, wj, _w);
+    const p = out.vertex(slot);
+    const q = out.vertex((slot + 1) % 3);
+    out.edgeTypes[slot] = classifyEdge(out.normal, p, _w, p.distanceTo(q));
   }
 
   /** Cell index range overlapping a local box, clamped to the grid. Returns false if empty. */

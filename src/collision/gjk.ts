@@ -36,7 +36,7 @@ export class GjkResult {
 }
 
 const MAX_ITERATIONS = 64;
-const REL_TOLERANCE = 1e-10;
+const REL_TOLERANCE = 1e-7;
 const ABS_TOLERANCE_SQ = 1e-24;
 
 /**
@@ -45,11 +45,19 @@ const ABS_TOLERANCE_SQ = 1e-24;
  * Ericson, "Real-Time Collision Detection", chapter 9.
  */
 export class GJK {
+  /**
+   * Absolute distance tolerance in meters. GJK stops once the distance is
+   * known to within about this much; curved shapes otherwise need many
+   * iterations for digits nobody uses.
+   */
+  tolerance = 1e-5;
   private readonly s: SimplexVertex[] = [new SimplexVertex(), new SimplexVertex(), new SimplexVertex(), new SimplexVertex()];
   private count = 0;
   private readonly v = new Vec3();
   private readonly dir = new Vec3();
   private readonly tmp = new Vec3();
+  private readonly best: SimplexVertex[] = [new SimplexVertex(), new SimplexVertex(), new SimplexVertex()];
+  private readonly bestV = new Vec3();
   private readonly saved: SimplexVertex[] = [new SimplexVertex(), new SimplexVertex(), new SimplexVertex(), new SimplexVertex()];
   private readonly tmpVerts: SimplexVertex[] = [new SimplexVertex(), new SimplexVertex(), new SimplexVertex(), new SimplexVertex()];
 
@@ -79,7 +87,8 @@ export class GJK {
       if (iter > 0) {
         // No more progress: v is (close to) the closest point.
         const vw = v.dot(sv.w);
-        if (vLenSq - vw <= REL_TOLERANCE * vLenSq) break;
+        const gap = vLenSq - vw;
+        if (gap <= REL_TOLERANCE * vLenSq || gap <= this.tolerance * Math.sqrt(vLenSq)) break;
         // Duplicate support point.
         let dup = false;
         for (let i = 0; i < this.count; i++) {
@@ -149,14 +158,22 @@ export class GJK {
     }
   }
 
-  private setSimplex(indices: number[], weights: number[]): void {
+  /** Keeps up to three vertices (by index) with the given weights. Pass -1 for unused slots. */
+  private setSimplex(i0: number, i1: number, i2: number, w0: number, w1: number, w2: number): void {
     const t = this.tmpVerts;
-    for (let i = 0; i < indices.length; i++) {
-      t[i].copy(this.s[indices[i]]);
-      t[i].bary = weights[i];
+    const n = i1 < 0 ? 1 : i2 < 0 ? 2 : 3;
+    t[0].copy(this.s[i0]);
+    t[0].bary = w0;
+    if (n > 1) {
+      t[1].copy(this.s[i1]);
+      t[1].bary = w1;
     }
-    for (let i = 0; i < indices.length; i++) this.s[i].copy(t[i]);
-    this.count = indices.length;
+    if (n > 2) {
+      t[2].copy(this.s[i2]);
+      t[2].bary = w2;
+    }
+    for (let i = 0; i < n; i++) this.s[i].copy(t[i]);
+    this.count = n;
   }
 
   private closestSegment(i0: number, i1: number, v: Vec3): void {
@@ -165,17 +182,17 @@ export class GJK {
     const t = -(a.x * abx + a.y * aby + a.z * abz);
     const len = abx * abx + aby * aby + abz * abz;
     if (t <= 0 || len === 0) {
-      this.setSimplex([i0], [1]);
+      this.setSimplex(i0, -1, -1, 1, 0, 0);
       v.copy(this.s[0].w);
       return;
     }
     if (t >= len) {
-      this.setSimplex([i1], [1]);
+      this.setSimplex(i1, -1, -1, 1, 0, 0);
       v.copy(this.s[0].w);
       return;
     }
     const u = t / len;
-    this.setSimplex([i0, i1], [1 - u, u]);
+    this.setSimplex(i0, i1, -1, 1 - u, u, 0);
     v.copy(this.s[0].w).scale(1 - u).addScaled(this.s[1].w, u);
   }
 
@@ -188,56 +205,56 @@ export class GJK {
     const d1 = -(abx * a.x + aby * a.y + abz * a.z);
     const d2 = -(acx * a.x + acy * a.y + acz * a.z);
     if (d1 <= 0 && d2 <= 0) {
-      this.setSimplex([i0], [1]);
+      this.setSimplex(i0, -1, -1, 1, 0, 0);
       v.copy(this.s[0].w);
       return v.lengthSq();
     }
     const d3 = -(abx * b.x + aby * b.y + abz * b.z);
     const d4 = -(acx * b.x + acy * b.y + acz * b.z);
     if (d3 >= 0 && d4 <= d3) {
-      this.setSimplex([i1], [1]);
+      this.setSimplex(i1, -1, -1, 1, 0, 0);
       v.copy(this.s[0].w);
       return v.lengthSq();
     }
     const vc = d1 * d4 - d3 * d2;
     if (vc <= 0 && d1 >= 0 && d3 <= 0) {
       const t = d1 / (d1 - d3);
-      this.setSimplex([i0, i1], [1 - t, t]);
+      this.setSimplex(i0, i1, -1, 1 - t, t, 0);
       v.copy(this.s[0].w).scale(1 - t).addScaled(this.s[1].w, t);
       return v.lengthSq();
     }
     const d5 = -(abx * c.x + aby * c.y + abz * c.z);
     const d6 = -(acx * c.x + acy * c.y + acz * c.z);
     if (d6 >= 0 && d5 <= d6) {
-      this.setSimplex([i2], [1]);
+      this.setSimplex(i2, -1, -1, 1, 0, 0);
       v.copy(this.s[0].w);
       return v.lengthSq();
     }
     const vb = d5 * d2 - d1 * d6;
     if (vb <= 0 && d2 >= 0 && d6 <= 0) {
       const t = d2 / (d2 - d6);
-      this.setSimplex([i0, i2], [1 - t, t]);
+      this.setSimplex(i0, i2, -1, 1 - t, t, 0);
       v.copy(this.s[0].w).scale(1 - t).addScaled(this.s[1].w, t);
       return v.lengthSq();
     }
     const va = d3 * d6 - d5 * d4;
     if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
       const t = (d4 - d3) / (d4 - d3 + (d5 - d6));
-      this.setSimplex([i1, i2], [1 - t, t]);
+      this.setSimplex(i1, i2, -1, 1 - t, t, 0);
       v.copy(this.s[0].w).scale(1 - t).addScaled(this.s[1].w, t);
       return v.lengthSq();
     }
     const sum = va + vb + vc;
     if (sum === 0) {
       // Degenerate triangle: fall back to the best edge.
-      this.setSimplex([i0, i1], [0.5, 0.5]);
+      this.setSimplex(i0, i1, -1, 0.5, 0.5, 0);
       this.count = 2;
       this.closestSegment(0, 1, v);
       return v.lengthSq();
     }
     const denom = 1 / sum;
     const vv = vb * denom, ww = vc * denom;
-    this.setSimplex([i0, i1, i2], [1 - vv - ww, vv, ww]);
+    this.setSimplex(i0, i1, i2, 1 - vv - ww, vv, ww);
     const s = this.s;
     v.copy(s[0].w).scale(s[0].bary).addScaled(s[1].w, s[1].bary).addScaled(s[2].w, s[2].bary);
     return v.lengthSq();
@@ -245,21 +262,15 @@ export class GJK {
 
   private closestTetrahedron(v: Vec3): boolean {
     const s = this.s;
-    const faces = [
-      [0, 1, 2, 3],
-      [0, 2, 3, 1],
-      [0, 3, 1, 2],
-      [1, 3, 2, 0],
-    ];
-    // Save the 4 vertices because closestTriangle rewrites the simplex.
+    // closestTriangle rewrites the simplex, so work from a saved copy.
     const saved = this.saved;
     for (let q = 0; q < 4; q++) saved[q].copy(s[q]);
+    const best = this.best;
     let bestDist = Infinity;
-    let bestIdx: number[] | null = null;
-    let bestBary: number[] = [];
-    const bestV = new Vec3();
+    let bestCount = 0;
     let outsideAny = false;
-    for (const [i, j, k, opp] of faces) {
+    for (let f = 0; f < 4; f++) {
+      const i = TET_FACES[f * 4], j = TET_FACES[f * 4 + 1], k = TET_FACES[f * 4 + 2], opp = TET_FACES[f * 4 + 3];
       if (!originOutsidePlane(saved[i].w, saved[j].w, saved[k].w, saved[opp].w)) continue;
       outsideAny = true;
       for (let q = 0; q < 4; q++) s[q].copy(saved[q]);
@@ -267,35 +278,24 @@ export class GJK {
       const d = this.closestTriangle(i, j, k, v);
       if (d < bestDist) {
         bestDist = d;
-        bestV.copy(v);
-        // Record which saved vertices survived by matching w.
-        bestIdx = [];
-        bestBary = [];
-        for (let q = 0; q < this.count; q++) {
-          for (let r = 0; r < 4; r++) {
-            if (saved[r].w.equals(s[q].w) && !bestIdx.includes(r)) {
-              bestIdx.push(r);
-              bestBary.push(s[q].bary);
-              break;
-            }
-          }
-        }
+        this.bestV.copy(v);
+        bestCount = this.count;
+        for (let q = 0; q < this.count; q++) best[q].copy(s[q]);
       }
     }
-    if (!outsideAny || !bestIdx) {
+    if (!outsideAny || bestCount === 0) {
       for (let q = 0; q < 4; q++) s[q].copy(saved[q]);
       this.count = 4;
       return false;
     }
-    for (let q = 0; q < bestIdx.length; q++) {
-      s[q].copy(saved[bestIdx[q]]);
-      s[q].bary = bestBary[q];
-    }
-    this.count = bestIdx.length;
-    v.copy(bestV);
+    for (let q = 0; q < bestCount; q++) s[q].copy(best[q]);
+    this.count = bestCount;
+    v.copy(this.bestV);
     return true;
   }
 }
+
+const TET_FACES = [0, 1, 2, 3, 0, 2, 3, 1, 0, 3, 1, 2, 1, 3, 2, 0];
 
 /** True if the origin and d are on opposite sides of plane (a, b, c). */
 function originOutsidePlane(a: Vec3, b: Vec3, c: Vec3, d: Vec3): boolean {
