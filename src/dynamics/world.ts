@@ -146,7 +146,8 @@ export class World {
 
   addJoint<J extends Joint>(joint: J): J {
     if (joint.world) throw new Error('joint already belongs to a world');
-    if (joint.bodyA.world !== this || joint.bodyB.world !== this) throw new Error('joint bodies must be in this world');
+    const inWorld = (b: Body): boolean => b.world === this || (b.world === null && b.type === BodyType.Static);
+    if (!inWorld(joint.bodyA) || !inWorld(joint.bodyB)) throw new Error('joint bodies must be in this world');
     joint.world = this;
     this.joints.push(joint);
     if (!joint.collideConnected) {

@@ -19,7 +19,7 @@ export interface SolverSettings {
   /** Cap on the speculative distance from motion. */
   maxSpeculativeDistance: number;
   warmStarting: boolean;
-  /** Joint position error correction factor. */
+  /** Joint position error correction factor (Baumgarte, applied in the velocity solve). */
   jointBaumgarte: number;
   allowSleep: boolean;
   /** Time a body must stay slow before its island may sleep. */
