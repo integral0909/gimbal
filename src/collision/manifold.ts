@@ -97,15 +97,27 @@ const _t1 = new Vec3();
 const _t2 = new Vec3();
 
 /**
- * Keeps 4 points that cover the contact area well: the deepest point, the
+ * Keeps 4 points that cover the contact area well: an extreme point, the
  * point farthest from it, and the two points that make the largest triangles
  * on each side of that pair.
  */
 export function reduceManifold(m: RawManifold): void {
   const pts = m.points;
   const n = m.normal;
+  // Start from the extreme point along a tangent direction rather than the
+  // deepest point: depths of nearly flat contacts flicker from step to step,
+  // while the extreme points of the contact area move smoothly. That keeps
+  // the chosen set (and warm starting) stable.
+  Vec3.computeBasis(n, _t1, _t2);
   let i0 = 0;
-  for (let i = 1; i < m.count; i++) if (pts[i].separation < pts[i0].separation) i0 = i;
+  let bestT = -Infinity;
+  for (let i = 0; i < m.count; i++) {
+    const d = pts[i].pointB.dot(_t1) + pts[i].pointB.dot(_t2) * 1e-3;
+    if (d > bestT) {
+      bestT = d;
+      i0 = i;
+    }
+  }
   let i1 = -1;
   let best = -1;
   for (let i = 0; i < m.count; i++) {

@@ -8,7 +8,7 @@ const CAP_POINTS = 8;
 /** |cos| above which a direction counts as facing a cap. */
 const CAP_TOLERANCE = 0.97;
 /** |cos| below which a direction counts as facing the side. */
-const SIDE_TOLERANCE = 0.05;
+const SIDE_TOLERANCE = 0.3;
 
 /** Solid cylinder along the local Y axis, centered on the origin. */
 export class CylinderShape extends ConvexShape {

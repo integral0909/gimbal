@@ -4,8 +4,14 @@ import type { Transform } from '../math/transform.js';
 import { ConvexShape, LocalRayHit, MassProperties, ShapeType, SupportFeature } from './shape.js';
 import { raySphere } from './sphere.js';
 
-/** Sine of the angle under which a capsule side counts as "flat" against a direction. */
-const SEGMENT_FEATURE_TOLERANCE = 0.05;
+/**
+ * Below this |cos| between the axis and a direction, the whole core segment is
+ * used as the contact feature. The clipper drops the end that is farther
+ * than the contact margin, so tilted capsules still get one point, while
+ * fast or nearly flat ones get both ends (which also stops them from
+ * spinning through a wall).
+ */
+const SEGMENT_FEATURE_TOLERANCE = 0.7;
 
 /**
  * Capsule along the local Y axis: a segment from (0, -halfHeight, 0) to
