@@ -1,0 +1,25 @@
+{
+  "name": "gimbal",
+  "version": "0.1.0",
+  "description": "A 3D rigid-body physics engine in TypeScript with zero runtime dependencies.",
+  "type": "module",
+  "main": "build/src/index.js",
+  "types": "build/src/index.d.ts",
+  "author": "integral0909",
+  "license": "MIT",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tsconfig.json && node scripts/run-tests.mjs",
+    "bench": "tsc -p tsconfig.json && node build/bench/bench.js",
+    "demo:build": "node scripts/build-demo.mjs",
+    "demo": "node scripts/build-demo.mjs && node scripts/serve.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}
