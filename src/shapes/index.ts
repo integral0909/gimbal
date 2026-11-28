@@ -1,0 +1,15 @@
+export { Shape, ConvexShape, ShapeType, MassProperties, LocalRayHit, SupportFeature } from './shape.js';
+export { SphereShape } from './sphere.js';
+export { BoxShape } from './box.js';
+export { CapsuleShape } from './capsule.js';
+export { CylinderShape } from './cylinder.js';
+export { ConvexHullShape, computeHullMass } from './convex-hull.js';
+export type { HullFace } from './convex-hull.js';
+export { quickhull } from './quickhull.js';
+export type { HullData } from './quickhull.js';
+export { TriangleShape, EdgeType } from './triangle.js';
+export type { TriangleSource } from './triangle.js';
+export { TriangleMeshShape, TriangleBVH } from './triangle-mesh.js';
+export { HeightfieldShape } from './heightfield.js';
+export { CompoundShape } from './compound.js';
+export type { CompoundChild } from './compound.js';
