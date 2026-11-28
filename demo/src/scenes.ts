@@ -106,7 +106,8 @@ function stacksScene(): SceneInstance {
   for (let i = 0; i < 12; i++) {
     const rot = Quat.fromAxisAngle(new Vec3(0, 1, 0), (i % 2) * Math.PI / 2);
     for (const off of [-0.8, 0, 0.8]) {
-      const p = i % 2 ? new Vec3(-2 + 0, 0.2 + i * 0.4, off) : new Vec3(-2 + off, 0.2 + i * 0.4, 0);
+      // Even layers run along x (side by side in z), odd layers along z.
+      const p = i % 2 ? new Vec3(-2 + off, 0.2 + i * 0.4, 0) : new Vec3(-2, 0.2 + i * 0.4, off);
       add(w, { shape: plank, position: p, rotation: rot }, PALETTE[(i + 3) % 8]);
     }
   }
@@ -119,7 +120,6 @@ function stacksScene(): SceneInstance {
   }
   const hull = new ConvexHullShape(pts);
   for (let i = 0; i < 8; i++) add(w, { shape: hull, position: new Vec3(5.5, 0.3 + i * 0.6, 0) }, PALETTE[(i + 5) % 8]);
-  // Pyramid of spheres held by a frame.
   return { world: w, camera: { target: new Vec3(0, 4, 0), distance: 22, yaw: 0.2, pitch: 0.3 } };
 }
 
@@ -129,9 +129,10 @@ function dominoScene(): SceneInstance {
   const domino = new BoxShape(new Vec3(0.08, 0.5, 0.25));
   let first: Body | null = null;
   const n = 90;
+  let t = 4;
   for (let i = 0; i < n; i++) {
-    // Archimedean spiral, spacing about 0.55 along the curve.
-    const t = 3 + i * 0.12;
+    // Archimedean spiral r = 0.75 t, with a constant 0.5 m step along the curve.
+    if (i > 0) t += 0.5 / (0.75 * Math.sqrt(1 + t * t));
     const r = 0.75 * t;
     const angle = t;
     const x = r * Math.cos(angle), z = r * Math.sin(angle);
@@ -249,7 +250,7 @@ function bridgeScene(): SceneInstance {
   // Some loads.
   const box = new BoxShape(new Vec3(0.4, 0.4, 0.4));
   for (let i = 0; i < 6; i++) add(w, { shape: box, position: new Vec3(-4 + i * 1.6, 6 + i, 0) }, PALETTE[i % 8]);
-  add(w, { shape: new SphereShape(0.6), position: new Vec3(0, 10, 0), density: 1000 }, PALETTE[6]);
+  add(w, { shape: new SphereShape(0.6), position: new Vec3(0, 10, 0), density: 3000 }, PALETTE[6]);
   // A hanging chain of capsules from a beam, and a spring-hung box.
   const beam = add(w, { shape: new BoxShape(new Vec3(3, 0.15, 0.15)), type: BodyType.Static, position: new Vec3(0, 9, -5) }, [0.5, 0.45, 0.4]);
   const linkShape = new CapsuleShape(0.07, 0.18);

@@ -145,26 +145,31 @@ export function reduceManifold(m: RawManifold): void {
       i3 = i;
     }
   }
-  const keep = [i0, i1];
-  if (i2 >= 0) keep.push(i2);
-  if (i3 >= 0) keep.push(i3);
-  // Move the kept points to the front (swap through a temporary copy).
-  const tmp = keep.map((i) => {
-    const c = new RawContact();
-    c.pointA.copy(pts[i].pointA);
-    c.pointB.copy(pts[i].pointB);
-    c.separation = pts[i].separation;
-    c.id = pts[i].id;
-    return c;
-  });
-  for (let k = 0; k < tmp.length; k++) {
-    pts[k].pointA.copy(tmp[k].pointA);
-    pts[k].pointB.copy(tmp[k].pointB);
-    pts[k].separation = tmp[k].separation;
-    pts[k].id = tmp[k].id;
+  _keep[0] = i0;
+  _keep[1] = i1;
+  let nk = 2;
+  if (i2 >= 0) _keep[nk++] = i2;
+  if (i3 >= 0) _keep[nk++] = i3;
+  // Copy the kept points into scratch, then back to the front.
+  for (let k = 0; k < nk; k++) {
+    const src = pts[_keep[k]], dst = _scratch[k];
+    dst.pointA.copy(src.pointA);
+    dst.pointB.copy(src.pointB);
+    dst.separation = src.separation;
+    dst.id = src.id;
   }
-  m.count = tmp.length;
+  for (let k = 0; k < nk; k++) {
+    const src = _scratch[k], dst = pts[k];
+    dst.pointA.copy(src.pointA);
+    dst.pointB.copy(src.pointB);
+    dst.separation = src.separation;
+    dst.id = src.id;
+  }
+  m.count = nk;
 }
+
+const _keep = [0, 0, 0, 0];
+const _scratch = [new RawContact(), new RawContact(), new RawContact(), new RawContact()];
 
 /** Combines integers into a 31-bit feature id. */
 export function featureId(a: number, b: number, c: number, d: number): number {

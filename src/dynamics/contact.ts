@@ -58,6 +58,7 @@ export class ContactPair {
   readonly bodyB: Body;
   readonly key: number;
   manifolds: ContactManifold[] = [];
+  private back: ContactManifold[] = [];
   private spare: ContactManifold[] = [];
   /** True if any manifold has a point with separation below zero (actual touch). */
   touching = false;
@@ -90,7 +91,8 @@ export class ContactPair {
   /** Replaces the manifolds with new narrowphase output, keeping impulses of matched points. */
   update(raw: RawManifold[], count: number, friction: number, restitution: number, warmStart: boolean): void {
     const old = this.manifolds;
-    const next: ContactManifold[] = [];
+    const next = this.back;
+    next.length = 0;
     this.wasTouching = this.touching;
     let touching = false;
     const a = this.bodyA, b = this.bodyB;
@@ -153,6 +155,8 @@ export class ContactPair {
       next.push(m);
     }
     for (const m of old) this.spare.push(m);
+    // Swap the two arrays so no new array is made each step.
+    this.back = old;
     this.manifolds = next;
     this.touching = touching;
   }

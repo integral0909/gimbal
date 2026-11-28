@@ -278,6 +278,37 @@ export class BlockConstraint {
 
 }
 
+/** Entry K_ij = J_i M^-1 J_j^T of the effective mass matrix of two rows. */
+function crossMass(ri: ConstraintRow, rj: ConstraintRow, a: Body, b: Body): number {
+  return (
+    a.invMass * ri.linA.dot(rj.linA) + ri.angA.dot(rj.iAngA) +
+    b.invMass * ri.linB.dot(rj.linB) + ri.angB.dot(rj.iAngB)
+  );
+}
+
+/**
+ * Solves two rigid rows at once with the inverse of their 2x2 effective
+ * mass matrix. Used for the two angular rows of a hinge and the two
+ * perpendicular rows of a slider, which are strongly coupled.
+ */
+export function solveRowPair(r0: ConstraintRow, r1: ConstraintRow, a: Body, b: Body): void {
+  const k00 = crossMass(r0, r0, a, b), k01 = crossMass(r0, r1, a, b), k11 = crossMass(r1, r1, a, b);
+  const det = k00 * k11 - k01 * k01;
+  if (!(Math.abs(det) > 1e-12 * (k00 * k11 + 1e-300))) {
+    r0.solve(a, b);
+    r1.solve(a, b);
+    return;
+  }
+  const c0 = r0.jv(a, b) + r0.bias, c1 = r1.jv(a, b) + r1.bias;
+  const inv = 1 / det;
+  const l0 = -(k11 * c0 - k01 * c1) * inv;
+  const l1 = -(k00 * c1 - k01 * c0) * inv;
+  r0.impulse += l0;
+  r1.impulse += l1;
+  r0.apply(a, b, l0);
+  r1.apply(a, b, l1);
+}
+
 let nextJointId = 1;
 
 /**
@@ -297,6 +328,8 @@ export abstract class Joint {
   protected readonly blocks: BlockConstraint[] = [];
   /** Active block count this step (blocks beyond it are skipped). */
   protected activeBlocks = 0;
+  /** When set, rows 0 and 1 are rigid equalities solved together as a 2x2 block. */
+  protected pairedRows = false;
 
   constructor(bodyA: Body, bodyB: Body) {
     if (bodyA === bodyB) throw new Error('a joint needs two different bodies');
@@ -326,7 +359,13 @@ export abstract class Joint {
     const a = this.bodyA, b = this.bodyB;
     // Hard block constraints first, then limits and motors.
     for (let i = 0; i < this.activeBlocks; i++) this.blocks[i].solve(a, b);
-    for (const r of this.rows) r.solve(a, b);
+    const rows = this.rows;
+    let k = 0;
+    if (this.pairedRows && rows.length >= 2 && rows[0].active && rows[1].active) {
+      solveRowPair(rows[0], rows[1], a, b);
+      k = 2;
+    }
+    for (; k < rows.length; k++) rows[k].solve(a, b);
   }
 
   /** Accumulated impulses of all rows and blocks, for snapshots. */

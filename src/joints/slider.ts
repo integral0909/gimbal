@@ -58,6 +58,7 @@ export class SliderJoint extends Joint {
     // Angular lock block; rows: 2 perpendicular, lower, upper, motor.
     this.addBlocks(1);
     this.addRows(5);
+    this.pairedRows = true;
   }
 
   prepare(dt: number, s: SolverSettings): void {

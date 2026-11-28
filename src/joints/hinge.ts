@@ -97,6 +97,7 @@ export class HingeJoint extends Joint {
     // Point block; rows: 2 angular, lower limit, upper limit, motor.
     this.addBlocks(1);
     this.addRows(5);
+    this.pairedRows = true;
   }
 
   /** Current angle of B relative to A about the axis. */
