@@ -9,6 +9,13 @@ import { ContactSolver } from './contact-solver.js';
 import { Island, UnionFind } from './island.js';
 import { SolverSettings, defaultSettings } from './settings.js';
 import type { Joint } from '../joints/joint.js';
+import type { Quat } from '../math/quat.js';
+import type { AABB } from '../math/aabb.js';
+import type { Shape, ConvexShape } from '../shapes/shape.js';
+import {
+  raycastClosest, raycastAll, overlapAABB, overlapShape, shapeCast,
+} from '../query/queries.js';
+import type { QueryFilter, RaycastHit, ShapeCastHit } from '../query/queries.js';
 
 export interface WorldOptions {
   gravity?: Vec3;
@@ -470,6 +477,34 @@ export class World {
       if (v.lengthSq() < linSleep && w.lengthSq() < angSleep) b.sleepTime += h;
       else b.sleepTime = 0;
     }
+  }
+
+  // ------------------------------------------------------------------
+  // Queries
+
+  /** Closest body hit by the segment from -> to. */
+  raycast(from: Vec3, to: Vec3, filter?: QueryFilter): RaycastHit | null {
+    return raycastClosest(this, from, to, filter);
+  }
+
+  /** All bodies hit by the segment, nearest first. */
+  raycastAll(from: Vec3, to: Vec3, filter?: QueryFilter): RaycastHit[] {
+    return raycastAll(this, from, to, filter);
+  }
+
+  /** First body a convex shape touches when swept from -> to. */
+  shapeCast(shape: ConvexShape, rotation: Quat, from: Vec3, to: Vec3, filter?: QueryFilter): ShapeCastHit | null {
+    return shapeCast(this, shape, rotation, from, to, filter);
+  }
+
+  /** Bodies whose bounds overlap the box (broadphase only). */
+  queryAABB(box: AABB, filter?: QueryFilter): Body[] {
+    return overlapAABB(this, box, filter);
+  }
+
+  /** Bodies that intersect the shape at the given transform. */
+  overlap(shape: Shape, transform: Transform, filter?: QueryFilter): Body[] {
+    return overlapShape(this, shape, transform, filter);
   }
 
   // ------------------------------------------------------------------
