@@ -21,5 +21,23 @@
   "devDependencies": {
     "esbuild": "^0.28.2",
     "typescript": "^7.0.2"
-  }
+  },
+  "exports": {
+    ".": {
+      "types": "./build/src/index.d.ts",
+      "default": "./build/src/index.js"
+    }
+  },
+  "files": [
+    "build/src",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "physics",
+    "rigid body",
+    "3d",
+    "collision",
+    "simulation"
+  ]
 }
